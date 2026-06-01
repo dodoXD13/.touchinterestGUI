@@ -1,0 +1,148 @@
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "TouchInterestTool"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 280, 0, 260)
+frame.Position = UDim2.new(0.5, -140, 0.5, -130)
+frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = screenGui
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+title.Text = "TouchInterest Tool"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.TextSize = 18
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Center
+title.Parent = frame
+
+-- Select Button
+local selectButton = Instance.new("TextButton")
+selectButton.Size = UDim2.new(1, -20, 0, 45)
+selectButton.Position = UDim2.new(0, 10, 0, 50)
+selectButton.Text = "Select Part"
+selectButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+selectButton.TextColor3 = Color3.new(1,1,1)
+selectButton.TextSize = 16
+selectButton.Font = Enum.Font.GothamSemibold
+selectButton.Parent = frame
+
+-- Fire Once Button
+local fireOnceButton = Instance.new("TextButton")
+fireOnceButton.Size = UDim2.new(1, -20, 0, 45)
+fireOnceButton.Position = UDim2.new(0, 10, 0, 105)
+fireOnceButton.Text = "Fire Once"
+fireOnceButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+fireOnceButton.TextColor3 = Color3.new(1,1,1)
+fireOnceButton.TextSize = 16
+fireOnceButton.Font = Enum.Font.GothamSemibold
+fireOnceButton.Parent = frame
+
+-- Loop Button
+local loopButton = Instance.new("TextButton")
+loopButton.Size = UDim2.new(1, -20, 0, 45)
+loopButton.Position = UDim2.new(0, 10, 0, 160)
+loopButton.Text = "Start Loop"
+loopButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+loopButton.TextColor3 = Color3.new(1,1,1)
+loopButton.TextSize = 16
+loopButton.Font = Enum.Font.GothamSemibold
+loopButton.Parent = frame
+
+-- Status Label
+local label = Instance.new("TextLabel")
+label.Size = UDim2.new(1, -20, 0, 50)
+label.Position = UDim2.new(0, 10, 0, 215)
+label.BackgroundTransparency = 1
+label.TextColor3 = Color3.new(0.8, 0.8, 0.8)
+label.TextWrapped = true
+label.TextSize = 14
+label.Font = Enum.Font.Gotham
+label.Text = "Selected: None"
+label.Parent = frame
+
+local selectedPart = nil
+local selecting = false
+local isLooping = false
+local loopConnection = nil
+
+-- Select Part
+selectButton.MouseButton1Click:Connect(function()
+    selecting = true
+    label.Text = "Click on any part..."
+end)
+
+mouse.Button1Down:Connect(function()
+    if not selecting then return end
+    local target = mouse.Target
+    if target and target:IsA("BasePart") then
+        selectedPart = target
+        label.Text = "Selected: " .. target.Name
+        selecting = false
+    end
+end)
+
+local function fireTouch()
+    if not selectedPart then return end
+    
+    local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local touchInterest = selectedPart:FindFirstChild("TouchInterest") or selectedPart:FindFirstChildWhichIsA("TouchInterest")
+    if not touchInterest then return end
+
+    firetouchinterest(root, selectedPart, 0)
+    task.wait(0.03)
+    firetouchinterest(root, selectedPart, 1)
+end
+
+local function startLoop()
+    if isLooping then return end
+    isLooping = true
+    loopButton.Text = "Stop Loop"
+    loopButton.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
+
+    loopConnection = task.spawn(function()
+        while isLooping and selectedPart do
+            fireTouch()
+            task.wait(0.08)
+        end
+    end)
+end
+
+local function stopLoop()
+    isLooping = false
+    if loopConnection then
+        task.cancel(loopConnection)
+    end
+    loopButton.Text = "Start Loop"
+    loopButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    label.Text = "Loop stopped"
+end
+
+-- Button Connections
+fireOnceButton.MouseButton1Click:Connect(function()
+    fireTouch()
+end)
+
+loopButton.MouseButton1Click:Connect(function()
+    if isLooping then
+        stopLoop()
+    else
+        if not selectedPart then
+            label.Text = "Select a part first"
+            return
+        end
+        startLoop()
+    end
+end)
